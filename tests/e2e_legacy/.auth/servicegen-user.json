@@ -1,0 +1,55 @@
+{
+  "cookies": [
+    {
+      "name": "session_token",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0QHNlcnZpY2VnZW4uY29tIiwiZW1haWwiOiJ0ZXN0QHNlcnZpY2VnZW4uY29tIiwidGVuYW50X2lkIjoiM2NkMTUzYjItMWJiZi00NzhhLTkwMTktY2IzZGU0N2EyOTY2Iiwib3JnX2lkIjoiMDFjYzIxYmItZGI1Yy00NmM4LTk3MGQtOWU0YmE4ZmUyZmMwIiwicm9sZXMiOlsib3duZXIiXSwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIm93bmVyIl19LCJpYXQiOjE3NzUzMzU5NzIsImV4cCI6MTc3NTM1NzU3MiwianRpIjoiMTIxZGJkMTQtMTRhNC00ZGYxLWJkNzUtODczOWVjZDJiMGMyIn0.ebWVgpnHmGDG0HAPC34t0UUr_yc7kFSH7f8gk-qpUus",
+      "domain": "saas.servicegen.local",
+      "path": "/",
+      "expires": 1775357572,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "session",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0QHNlcnZpY2VnZW4uY29tIiwiZW1haWwiOiJ0ZXN0QHNlcnZpY2VnZW4uY29tIiwidGVuYW50X2lkIjoiM2NkMTUzYjItMWJiZi00NzhhLTkwMTktY2IzZGU0N2EyOTY2Iiwib3JnX2lkIjoiMDFjYzIxYmItZGI1Yy00NmM4LTk3MGQtOWU0YmE4ZmUyZmMwIiwicm9sZXMiOlsib3duZXIiXSwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIm93bmVyIl19LCJpYXQiOjE3NzUzMzU5NzIsImV4cCI6MTc3NTM1NzU3MiwianRpIjoiMTIxZGJkMTQtMTRhNC00ZGYxLWJkNzUtODczOWVjZDJiMGMyIn0.ebWVgpnHmGDG0HAPC34t0UUr_yc7kFSH7f8gk-qpUus",
+      "domain": "saas.servicegen.local",
+      "path": "/",
+      "expires": 1775357572,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "sg_session",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0QHNlcnZpY2VnZW4uY29tIiwiZW1haWwiOiJ0ZXN0QHNlcnZpY2VnZW4uY29tIiwidGVuYW50X2lkIjoiM2NkMTUzYjItMWJiZi00NzhhLTkwMTktY2IzZGU0N2EyOTY2Iiwib3JnX2lkIjoiMDFjYzIxYmItZGI1Yy00NmM4LTk3MGQtOWU0YmE4ZmUyZmMwIiwicm9sZXMiOlsib3duZXIiXSwicmVhbG1fYWNjZXNzIjp7InJvbGVzIjpbIm93bmVyIl19LCJpYXQiOjE3NzUzMzU5NzIsImV4cCI6MTc3NTM1NzU3MiwianRpIjoiMTIxZGJkMTQtMTRhNC00ZGYxLWJkNzUtODczOWVjZDJiMGMyIn0.ebWVgpnHmGDG0HAPC34t0UUr_yc7kFSH7f8gk-qpUus",
+      "domain": "saas.servicegen.local",
+      "path": "/",
+      "expires": 1775357572,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "sg_tenant_id",
+      "value": "3cd153b2-1bbf-478a-9019-cb3de47a2966",
+      "domain": "saas.servicegen.local",
+      "path": "/",
+      "expires": 1775357572,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "sg_org_id",
+      "value": "01cc21bb-db5c-46c8-970d-9e4ba8fe2fc0",
+      "domain": "saas.servicegen.local",
+      "path": "/",
+      "expires": 1775357572,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

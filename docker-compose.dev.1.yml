@@ -1,0 +1,261 @@
+version: "3.9"
+
+networks:
+  company_net:
+    driver: bridge
+
+volumes:
+  pocketbase_data:
+  gitea_data:
+  taiga_db_data:
+  n8n_db_data:
+  listmonk_db_data:
+  mautic_db_data:
+  mariadb_erp_data:
+  redis_erp_data:
+  taiga_media:
+  n8n_data:
+  listmonk_uploads:
+  mautic_data:
+  erp_sites:
+  erp_logs:
+
+
+services:
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    restart: unless-stopped
+    command:
+      - --api.dashboard=true
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - company_net
+
+  pocketbase:
+    image: ghcr.io/muchobien/pocketbase:latest
+    container_name: pocketbase
+    restart: unless-stopped
+    volumes:
+      - pocketbase_data:/pb_data
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.pocketbase.rule=Host(`registry.localhost`)
+      - traefik.http.services.pocketbase.loadbalancer.server.port=8090
+    networks:
+      - company_net
+
+  gitea:
+    image: gitea/gitea:latest
+    container_name: gitea
+    restart: unless-stopped
+    volumes:
+      - gitea_data:/data
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.gitea.rule=Host(`git.localhost`)
+      - traefik.http.services.gitea.loadbalancer.server.port=3000
+    networks:
+      - company_net
+
+  postgres_taiga:
+    image: postgres:16
+    container_name: postgres_taiga
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: taiga
+      POSTGRES_USER: taiga
+      POSTGRES_PASSWORD: taiga_password
+    volumes:
+      - taiga_db_data:/var/lib/postgresql/data
+    networks:
+      - company_net
+
+  taiga:
+    image: taigaio/taiga-back:latest
+    container_name: taiga
+    restart: unless-stopped
+    depends_on:
+      - postgres_taiga
+    environment:
+      DATABASE_URL: postgres://taiga:taiga_password@postgres_taiga:5432/taiga
+    volumes:
+      - taiga_media:/taiga-back/media
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.taiga.rule=Host(`pm.localhost`)
+      - traefik.http.services.taiga.loadbalancer.server.port=8000
+    networks:
+      - company_net
+
+  postgres_n8n:
+    image: postgres:16
+    container_name: postgres_n8n
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: n8n
+      POSTGRES_USER: n8n
+      POSTGRES_PASSWORD: n8n_password
+    volumes:
+      - n8n_db_data:/var/lib/postgresql/data
+    networks:
+      - company_net
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    depends_on:
+      - postgres_n8n
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres_n8n
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      DB_POSTGRESDB_PASSWORD: n8n_password
+      N8N_HOST: flow.localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: http://flow.localhost/
+    volumes:
+      - n8n_data:/home/node/.n8n
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.n8n.rule=Host(`flow.localhost`)
+      - traefik.http.services.n8n.loadbalancer.server.port=5678
+    networks:
+      - company_net
+
+  mariadb_erp:
+    image: mariadb:10.6
+    container_name: mariadb_erp
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-innodb-read-only-compressed
+    environment:
+      MYSQL_ROOT_PASSWORD: erp_root_password
+    volumes:
+      - mariadb_erp_data:/var/lib/mysql
+    networks:
+      - company_net
+
+  redis_erp:
+    image: redis:7-alpine
+    container_name: redis_erp
+    restart: unless-stopped
+    volumes:
+      - redis_erp_data:/data
+    networks:
+      - company_net
+
+  erpnext:
+    image: frappe/erpnext:version-15
+    container_name: erpnext
+    restart: unless-stopped
+    depends_on:
+      - mariadb_erp
+      - redis_erp
+    environment:
+      FRAPPE_SITE_NAME_HEADER: erp.localhost
+    volumes:
+      - erp_sites:/home/frappe/frappe-bench/sites
+      - erp_logs:/home/frappe/frappe-bench/logs
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.erpnext.rule=Host(`erp.localhost`)
+      - traefik.http.services.erpnext.loadbalancer.server.port=8080
+    networks:
+      - company_net
+
+  mautic_db:
+    image: mariadb:10.6
+    container_name: mautic_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: mautic
+      MYSQL_USER: mautic
+      MYSQL_PASSWORD: mautic_password
+      MYSQL_ROOT_PASSWORD: mautic_root_password
+    volumes:
+      - mautic_db_data:/var/lib/mysql
+    networks:
+      - company_net
+
+  mautic:
+    image: mautic/mautic:latest
+    container_name: mautic
+    restart: unless-stopped
+    depends_on:
+      - mautic_db
+    environment:
+      MAUTIC_DB_HOST: mautic_db
+      MAUTIC_DB_NAME: mautic
+      MAUTIC_DB_USER: mautic
+      MAUTIC_DB_PASSWORD: mautic_password
+      MAUTIC_RUN_CRON_JOBS: "true"
+    volumes:
+      - mautic_data:/var/www/html
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.mautic.rule=Host(`mautic.localhost`)
+      - traefik.http.services.mautic.loadbalancer.server.port=80
+    networks:
+      - company_net
+
+  postgres_listmonk:
+    image: postgres:16
+    container_name: postgres_listmonk
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: listmonk
+      POSTGRES_USER: listmonk
+      POSTGRES_PASSWORD: listmonk_password
+    volumes:
+      - listmonk_db_data:/var/lib/postgresql/data
+    networks:
+      - company_net
+
+  listmonk:
+    image: listmonk/listmonk:latest
+    container_name: listmonk
+    restart: unless-stopped
+    depends_on:
+      - postgres_listmonk
+    command: [ sh, -c, "./listmonk --install --idempotent && ./listmonk" ]
+    environment:
+      LISTMONK_app__address: 0.0.0.0:9000
+      LISTMONK_db__host: postgres_listmonk
+      LISTMONK_db__port: 5432
+      LISTMONK_db__user: listmonk
+      LISTMONK_db__password: listmonk_password
+      LISTMONK_db__database: listmonk
+      LISTMONK_db__ssl_mode: disable
+    volumes:
+      - listmonk_uploads:/listmonk/uploads
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.listmonk.rule=Host(`listmonk.localhost`)
+      - traefik.http.services.listmonk.loadbalancer.server.port=9000
+    networks:
+      - company_net
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: mailpit
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.mailpit.rule=Host(`mail.localhost`)
+      - traefik.http.services.mailpit.loadbalancer.server.port=8025
+    networks:
+      - company_net

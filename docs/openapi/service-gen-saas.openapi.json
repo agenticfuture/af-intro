@@ -1,0 +1,434 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "ServiceGen SaaS Next.js Contracts",
+    "version": "1.0.0",
+    "description": "Centralized route + zod contract registry generated OpenAPI document for SaaS app and external dependencies."
+  },
+  "servers": [
+    {
+      "url": "https://saas.servicegen.local",
+      "description": "Local SaaS"
+    },
+    {
+      "url": "https://api.servicegen.local",
+      "description": "Local ServiceGen API"
+    }
+  ],
+  "components": {
+    "schemas": {},
+    "parameters": {}
+  },
+  "paths": {
+    "/api/auth/token": {
+      "post": {
+        "operationId": "saasAuthTokenExchange",
+        "summary": "Exchange Keycloak authorization code for tokens",
+        "tags": [
+          "SaaS Auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token exchange succeeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "access_token": {
+                      "type": "string"
+                    },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "picture": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "access_token",
+                    "user"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing/invalid code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/callback": {
+      "get": {
+        "operationId": "saasAuthCallback",
+        "summary": "Frontend auth callback route",
+        "tags": [
+          "SaaS Auth"
+        ],
+        "responses": {
+          "307": {
+            "description": "Redirects to login/dashboard after callback processing"
+          }
+        }
+      }
+    },
+    "/api/tenant/v1/register": {
+      "post": {
+        "operationId": "servicegenTenantRegister",
+        "summary": "Register tenant (external ServiceGen API)",
+        "tags": [
+          "External ServiceGen API",
+          "Tenant"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "organization_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "admin_email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "captcha_token": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "consent": {
+                    "type": "object",
+                    "properties": {
+                      "terms_version": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "privacy_version": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "accepted": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "terms_version",
+                      "privacy_version",
+                      "accepted"
+                    ]
+                  },
+                  "correlation_id": {
+                    "type": "string"
+                  },
+                  "idempotency_key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "organization_name",
+                  "admin_email",
+                  "captcha_token",
+                  "consent"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Registration created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "registration_id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "current_state": {
+                      "type": "string"
+                    },
+                    "correlation_id": {
+                      "type": "string"
+                    },
+                    "expires_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "registration_id",
+                    "status",
+                    "current_state",
+                    "correlation_id",
+                    "expires_at"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error_code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate registration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error_code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tenant/v1/resend-verification": {
+      "post": {
+        "operationId": "servicegenTenantResendVerification",
+        "summary": "Resend tenant verification (external ServiceGen API)",
+        "tags": [
+          "External ServiceGen API",
+          "Tenant"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "registration_id": {
+                    "type": "string"
+                  },
+                  "admin_email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "correlation_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "registration_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verification resent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "registration_id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "current_state": {
+                      "type": "string"
+                    },
+                    "correlation_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "registration_id",
+                    "status",
+                    "current_state",
+                    "correlation_id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error_code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tenant/v1/registrations/{registrationId}": {
+      "get": {
+        "operationId": "servicegenTenantRegistrationStatus",
+        "summary": "Get tenant registration status (external ServiceGen API)",
+        "tags": [
+          "External ServiceGen API",
+          "Tenant"
+        ],
+        "responses": {
+          "200": {
+            "description": "Registration status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "registration_id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "current_state": {
+                      "type": "string"
+                    },
+                    "correlation_id": {
+                      "type": "string"
+                    },
+                    "expires_at": {
+                      "type": "string"
+                    },
+                    "tenant_id": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "registration_id",
+                    "status",
+                    "current_state",
+                    "correlation_id"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error_code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

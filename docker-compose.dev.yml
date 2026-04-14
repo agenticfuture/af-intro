@@ -1,0 +1,166 @@
+version: "3.9"
+
+networks:
+  company_net:
+    driver: bridge
+
+volumes:
+  pocketbase_data:
+  gitea_data:
+  postgres_taiga_data:
+  taiga_media:
+  n8n_data:
+  mariadb_data:
+  redis_erpnext_data:
+  sites_data:
+  erp_logs:
+
+
+services:
+  pocketbase:
+    image: ghcr.io/muchobien/pocketbase:latest
+    container_name: pocketbase
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    volumes:
+      - pocketbase_data:/pb_data
+    networks:
+      - company_net
+
+  gitea:
+    image: gitea/gitea:latest
+    container_name: gitea
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+      - "222:22"
+    volumes:
+      - gitea_data:/data
+    networks:
+      - company_net
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=n8n
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - NODE_ENV=production
+      - WEBHOOK_URL=http://localhost:5678/
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - pocketbase
+      - gitea
+    networks:
+      - company_net
+
+  taiga-db:
+    image: postgres:15
+    container_name: taiga-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: taiga
+      POSTGRES_USER: taiga
+      POSTGRES_PASSWORD: taiga_password
+    volumes:
+      - postgres_taiga_data:/var/lib/postgresql/data
+    networks:
+      - company_net
+
+  taiga:
+    image: taigaio/taiga-back:latest
+    container_name: taiga
+    restart: unless-stopped
+    depends_on:
+      - taiga-db
+    environment:
+      DATABASE_URL: postgres://taiga:taiga_password@taiga-db:5432/taiga
+    ports:
+      - "8001:8000"
+    volumes:
+      - taiga_media:/taiga-back/media
+    networks:
+      - company_net
+
+  redis-erp:
+    image: redis:7-alpine
+    container_name: redis-erp
+    restart: unless-stopped
+    profiles: [ "erp" ]
+    volumes:
+      - redis_erpnext_data:/data
+    networks:
+      - company_net
+
+  mariadb:
+    image: mariadb:10.6
+    container_name: mariadb
+    restart: unless-stopped
+    profiles: [ "erp" ]
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-innodb-read-only-compressed
+    environment:
+      MYSQL_ROOT_PASSWORD: erp_root_password
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - company_net
+
+  erpnext-configurator:
+    image: frappe/erpnext:version-15
+    container_name: erpnext-configurator
+    restart: "no"
+    profiles: [ "erp" ]
+    entrypoint: bash -c
+    command: >
+      "ls -1 apps > sites/apps.txt && bench set-config -g db_host mariadb && bench set-config -gp db_port 3306 && bench set-config -g redis_cache redis://redis-erp:6379 && bench set-config -g redis_queue redis://redis-erp:6379 && bench set-config -g redis_socketio redis://redis-erp:6379 && bench set-config -g socketio_port 9000"
+    volumes:
+      - sites_data:/home/frappe/frappe-bench/sites
+      - erp_logs:/home/frappe/frappe-bench/logs
+    depends_on:
+      - mariadb
+      - redis-erp
+    networks:
+      - company_net
+
+  erpnext-create-site:
+    image: frappe/erpnext:version-15
+    container_name: erpnext-create-site
+    restart: "no"
+    profiles: [ "erp" ]
+    entrypoint: bash -c
+    command: >
+      "wait-for-it mariadb:3306 -t 120 && wait-for-it redis-erp:6379 -t 120 && bench new-site erp.localhost --mariadb-root-password erp_root_password --admin-password admin --no-mariadb-socket && bench --site erp.localhost install-app erpnext"
+    volumes:
+      - sites_data:/home/frappe/frappe-bench/sites
+      - erp_logs:/home/frappe/frappe-bench/logs
+    depends_on:
+      - erpnext-configurator
+    networks:
+      - company_net
+
+  erpnext:
+    image: frappe/erpnext:version-15
+    container_name: erpnext
+    restart: unless-stopped
+    profiles: [ "erp" ]
+    depends_on:
+      - mariadb
+      - redis-erp
+    ports:
+      - "8088:8080"
+    environment:
+      FRAPPE_SITE_NAME_HEADER: erp.localhost
+    volumes:
+      - sites_data:/home/frappe/frappe-bench/sites
+      - erp_logs:/home/frappe/frappe-bench/logs
+    networks:
+      - company_net

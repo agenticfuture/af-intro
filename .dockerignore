@@ -1,0 +1,8 @@
+node_modules
+.next
+test-results
+playwright-report
+.pnpm-store
+.git
+.DS_Store
+*.log
